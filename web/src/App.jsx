@@ -28,7 +28,7 @@ function App() {
                 <Route 
                   path="/dashboard" 
                   element={
-                    <ProtectedRoute>
+                    <ProtectedRoute requireQuiz={true}>
                       <Dashboard />
                     </ProtectedRoute>
                   } 
@@ -36,7 +36,7 @@ function App() {
                 <Route 
                   path="/courses" 
                   element={
-                    <ProtectedRoute>
+                    <ProtectedRoute requireQuiz={true}>
                       <Courses />
                     </ProtectedRoute>
                   } 
@@ -60,7 +60,7 @@ function App() {
                 <Route 
                   path="/course/:id" 
                   element={
-                    <ProtectedRoute>
+                    <ProtectedRoute requireQuiz={true}>
                       <div className="min-h-screen flex items-center justify-center">
                         <div className="text-center">
                           <h1 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">

@@ -52,7 +52,13 @@ const Signup = () => {
       await sendEmailVerification(userCredential.user)
       
       toast.success('Account created! Please check your email to verify your account.')
-      navigate('/dashboard')
+      // Check if placement test is completed, if not redirect to quiz
+      const quizCompleted = localStorage.getItem('cindie_quiz_completed')
+      if (quizCompleted === '1') {
+        navigate('/dashboard')
+      } else {
+        navigate('/quiz')
+      }
     } catch (error) {
       toast.error(error.message)
     } finally {
@@ -66,7 +72,13 @@ const Signup = () => {
       const provider = new GoogleAuthProvider()
       await signInWithPopup(auth, provider)
       toast.success('Account created successfully!')
-      navigate('/dashboard')
+      // Check if placement test is completed, if not redirect to quiz
+      const quizCompleted = localStorage.getItem('cindie_quiz_completed')
+      if (quizCompleted === '1') {
+        navigate('/dashboard')
+      } else {
+        navigate('/quiz')
+      }
     } catch (error) {
       toast.error(error.message)
     } finally {

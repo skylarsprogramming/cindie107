@@ -14,6 +14,14 @@
     .muted { color: var(--muted); }
     .activity { display: inline-block; margin: 6px 6px 0 0; padding: 4px 8px; border-radius: 999px; border: 1px solid var(--border); font-size: 12px; }
   </style>
+  <style>
+    @media (max-width: 900px) {
+      .row { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 720px) {
+      .modules { grid-template-columns: 1fr; }
+    }
+  </style>
 </head>
 <body>
   <header class="site-header">

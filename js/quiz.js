@@ -68,7 +68,7 @@
     listening: {
       1: [
         { id: 'l1', tts: 'On Monday morning, a small meeting room will be booked for a team discussion. It will accommodate eight people. A projector will be available, and water bottles will be provided. Attendees should arrive on time. The discussion will cover project updates and planning for next month.',
-           q: 'What day is the meeting scheduled?', options: ['Sunday', 'Monday','Tuesday' 'Wednesday'], a: 1 },
+           q: 'What day is the meeting scheduled?', options: ['Sunday', 'Monday','Tuesday', 'Wednesday'], a: 1 },
       ],
       2: [
         { id: 'l2', tts: 'Next Wednesday, the library will host a workshop on digital marketing. The session starts at 2 p.m. and will last two hours. Participants will learn about social media campaigns and content creation strategies. Handouts will be given at the beginning. Please register online to reserve seats?',
@@ -245,6 +245,7 @@
 
   function finish() {
     clearInterval(timerId);
+    try { window.speechSynthesis?.cancel?.(); } catch (_) {}
     const totals = { grammar: sectionAttempts.grammar, reading: sectionAttempts.reading, listening: sectionAttempts.listening };
     const max = totals.grammar + totals.reading + totals.listening;
     const total = sectionScores.grammar + sectionScores.reading + sectionScores.listening;
@@ -278,7 +279,58 @@
         body: JSON.stringify({ result, recommendations: recs })
       }).catch(()=>{});
     } catch (_) {}
-    window.location.href = './dashboard.html';
+    // Render detailed results inline instead of redirecting
+    const pct = max > 0 ? Math.round((total / max) * 100) : 0;
+    const mins = Math.floor(result.durationMs / 60000);
+    const secs = Math.floor((result.durationMs % 60000) / 1000).toString().padStart(2, '0');
+    if (bar) bar.style.width = '100%';
+    if (pill) pill.textContent = `Results • ${pct}% • ${mins}:${secs}`;
+    const sectionRow = (name) => {
+      const correct = sectionScores[name] || 0;
+      const attempts = totals[name] || 0;
+      const p = attempts ? Math.round((correct/attempts)*100) : 0;
+      const label = name[0].toUpperCase() + name.slice(1);
+      return `<tr><td>${label}</td><td>${correct} / ${attempts}</td><td>${p}%</td><td>L${difficultyBySkill[name]}</td></tr>`;
+    };
+    card.innerHTML = `
+      <div class="q-title">Your Placement Results</div>
+      <div class="q-meta" style="margin-bottom:10px;">Overall score: <strong>${total}</strong> / ${max} • ${pct}% • Time: ${mins}:${secs}</div>
+      <div class="card2" style="padding:12px;">
+        <div class="q-meta" style="margin-bottom:6px;">By skill</div>
+        <div style="overflow-x:auto;">
+          <table style="width:100%; border-collapse:collapse;">
+            <thead>
+              <tr style="text-align:left;">
+                <th style="padding:6px 0;">Skill</th>
+                <th style="padding:6px 0;">Correct</th>
+                <th style="padding:6px 0;">Accuracy</th>
+                <th style="padding:6px 0;">Final level</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${sectionRow('grammar')}
+              ${sectionRow('reading')}
+              ${sectionRow('listening')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="q-controls" style="margin-top:12px;">
+        <a class="btn primary" href="./dashboard.html">Go to Dashboard</a>
+        <button class="btn ghost" id="retake">Retake Quiz</button>
+      </div>
+    `;
+    const retake = document.getElementById('retake');
+    retake?.addEventListener('click', () => {
+      // Reset state and restart
+      currentIndex = 0; asked = 0; usedIds.clear();
+      difficultyBySkill.grammar = 2; difficultyBySkill.reading = 2; difficultyBySkill.listening = 2;
+      sectionScores.grammar = 0; sectionScores.reading = 0; sectionScores.listening = 0;
+      sectionAttempts.grammar = 0; sectionAttempts.reading = 0; sectionAttempts.listening = 0;
+      startTime = Date.now();
+      timerId = setInterval(tickTimer, 500);
+      renderQuestion();
+    });
   }
 
   function tickTimer() {

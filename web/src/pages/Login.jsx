@@ -44,7 +44,13 @@ const Login = () => {
     try {
       await signInWithEmailAndPassword(auth, formData.email, formData.password)
       toast.success('Welcome back!')
-      navigate(from, { replace: true })
+      // Check if placement test is completed, if not redirect to quiz
+      const quizCompleted = localStorage.getItem('cindie_quiz_completed')
+      if (quizCompleted === '1') {
+        navigate(from, { replace: true })
+      } else {
+        navigate('/quiz')
+      }
     } catch (error) {
       toast.error(error.message)
     } finally {
@@ -58,7 +64,13 @@ const Login = () => {
       const provider = new GoogleAuthProvider()
       await signInWithPopup(auth, provider)
       toast.success('Welcome back!')
-      navigate(from, { replace: true })
+      // Check if placement test is completed, if not redirect to quiz
+      const quizCompleted = localStorage.getItem('cindie_quiz_completed')
+      if (quizCompleted === '1') {
+        navigate(from, { replace: true })
+      } else {
+        navigate('/quiz')
+      }
     } catch (error) {
       toast.error(error.message)
     } finally {

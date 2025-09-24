@@ -21,12 +21,25 @@
     .muted { color: var(--muted); font-size: 13px; }
     .passage { font-size: 18px; line-height: 1.7; color: var(--text); background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
   </style>
+  <style>
+    @media (max-width: 560px) {
+      .q-controls { flex-direction: column; gap: 8px; }
+    }
+  </style>
 </head>
 <body>
   <header class="site-header">
     <div class="container header-inner">
       <div class="brand">
         <span class="logo">🦉</span>
+        <a href="./index.html" class="brand-name" style="text-decoration:none;color:inherit" data-i18n="brand">CINDIE</a>
+      </div>
+      <nav class="nav">
+        <a href="./dashboard.html" data-i18n="nav_dashboard">Dashboard</a>
+        <a href="./course.html" data-i18n="nav_course">My Course</a>
+        <a href="./games.html" data-i18n="nav_games">Games</a>
+      </nav>
+    </div>
   </header>
 
   <main class="container">
