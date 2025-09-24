@@ -278,6 +278,19 @@
         credentials: 'include',
         body: JSON.stringify({ result, recommendations: recs })
       }).catch(()=>{});
+      // Also generate a personalized course on the server
+      try {
+        const { getIdToken } = await import('../auth.js');
+        const token = await getIdToken();
+        if (token) {
+          await fetch('http://localhost:4000/api/course/generate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+            credentials: 'include',
+            body: JSON.stringify({ placementResult: result })
+          });
+        }
+      } catch (_) {}
     } catch (_) {}
     // Render detailed results inline instead of redirecting
     const pct = max > 0 ? Math.round((total / max) * 100) : 0;

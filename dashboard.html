@@ -27,9 +27,22 @@
         state = { keepLearning: { course: '', progress: 0 }, subjects: [], weeklyTarget: { targetDays: 3, completedDays: 0, days: { monday:false,tuesday:false,wednesday:false,thursday:false,friday:false,saturday:false,sunday:false } } };
       }
       // Render keep learning
-      document.getElementById('kl-course').textContent = state.keepLearning.course || '—';
-      document.getElementById('kl-progress-bar').style.width = (state.keepLearning.progress||0) + '%';
-      document.getElementById('kl-progress-text').textContent = (state.keepLearning.progress||0) + '% complete';
+      try {
+        const token = await getIdToken();
+        if (token) {
+          const res = await fetch('http://localhost:4000/api/course', { headers: { Authorization: `Bearer ${token}` }, credentials: 'include' });
+          if (res.ok) {
+            const course = await res.json();
+            if (course && course.plan) {
+              const title = course.plan.level + ' • ' + (course.plan.focus?.[0] || 'English');
+              const pct = course.progress?.overallPercent || 0;
+              document.getElementById('kl-course').textContent = title;
+              document.getElementById('kl-progress-bar').style.width = pct + '%';
+              document.getElementById('kl-progress-text').textContent = pct + '% complete';
+            }
+          }
+        }
+      } catch (_) {}
       // Render subjects
       const sub = document.getElementById('subjects');
       sub.innerHTML = '';

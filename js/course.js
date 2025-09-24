@@ -1,4 +1,10 @@
 (function () {
+  async function authToken() {
+    try {
+      const mod = await import('../auth.js');
+      return await mod.getIdToken();
+    } catch (_) { return null; }
+  }
   function getResult() {
     try {
       const raw = localStorage.getItem('lingualift_quiz_result');
@@ -17,7 +23,35 @@
     return;
   }
 
-  const plan = window.AI.generateCoursePlan(result);
+  async function fetchServerCourse() {
+    const token = await authToken();
+    if (!token) return null;
+    try {
+      const res = await fetch('http://localhost:4000/api/course', { headers: { Authorization: `Bearer ${token}` }, credentials: 'include' });
+      if (!res.ok) return null;
+      return await res.json();
+    } catch (_) { return null; }
+  }
+
+  async function ensureServerCourse() {
+    const token = await authToken();
+    if (!token) return null;
+    try {
+      const res = await fetch('http://localhost:4000/api/course/generate', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, credentials: 'include',
+        body: JSON.stringify({ placementResult: result })
+      });
+      if (!res.ok) return null;
+      return await res.json();
+    } catch (_) { return null; }
+  }
+
+  let serverCourse = await fetchServerCourse();
+  if (!serverCourse) {
+    serverCourse = await ensureServerCourse();
+  }
+
+  const plan = serverCourse?.plan || window.AI.generateCoursePlan(result);
 
   summary.innerHTML = `
     <div><strong>Level:</strong> ${plan.level}</div>
@@ -59,6 +93,9 @@
     } else {
       renderSpeaking();
     }
+    // track start time
+    activityEl.setAttribute('data-start-ts', String(Date.now()));
+    activityEl.setAttribute('data-module-id', mod.id);
   }
 
   function renderFillBlank() {
@@ -77,10 +114,11 @@
         <div id="result" style="margin-top:8px"></div>
       </div>
     `;
-    activityEl.querySelector('#check').addEventListener('click', () => {
+    activityEl.querySelector('#check').addEventListener('click', async () => {
       const val = String(activityEl.querySelector('#fb').value).trim().toLowerCase();
       const ok = val === item.a;
       activityEl.querySelector('#result').textContent = ok ? '✅ Correct!' : `❌ Try again. Answer: ${item.a}`;
+      await postLessonProgress({ quizScore: ok ? 100 : 0, completed: ok });
     });
   }
 
@@ -115,13 +153,15 @@
     out.id = 'out';
     out.style.marginTop = '8px';
     rc.appendChild(out);
-    submit.addEventListener('click', () => {
+    submit.addEventListener('click', async () => {
       let score = 0;
       qs.forEach((it, idx) => {
         const sel = rc.querySelector(`input[name="r${idx}"]:checked`);
         if (sel && Number(sel.value) === it.a) score++;
       });
       out.textContent = `You got ${score}/${qs.length}.`;
+      const pct = Math.round((score/qs.length)*100);
+      await postLessonProgress({ quizScore: pct, completed: true });
     });
   }
 
@@ -140,10 +180,11 @@
     activityEl.querySelector('#play').addEventListener('click', () => {
       window.AI.ttsSpeak(sentence);
     });
-    activityEl.querySelector('#check').addEventListener('click', () => {
+    activityEl.querySelector('#check').addEventListener('click', async () => {
       const val = String(activityEl.querySelector('#dict').value).trim().toLowerCase();
       const ok = val === sentence.toLowerCase();
       activityEl.querySelector('#out').textContent = ok ? '✅ Perfect!' : `❌ Not quite. Answer: ${sentence}`;
+      await postLessonProgress({ quizScore: ok ? 100 : 60, completed: ok });
     });
   }
 
@@ -153,6 +194,23 @@
       <p class="muted">Open the Pronunciation page to record and get feedback.</p>
       <a class="btn primary" href="./pronunciation.html">Go to Pronunciation</a>
     `;
+  }
+
+  async function postLessonProgress({ quizScore, completed }) {
+    const token = await authToken();
+    if (!token) return;
+    const moduleId = activityEl.getAttribute('data-module-id');
+    const startTs = Number(activityEl.getAttribute('data-start-ts') || Date.now());
+    const lessonId = `${moduleId}-dyn`;
+    const timeSpentMs = Math.max(0, Date.now() - startTs);
+    try {
+      await fetch('http://localhost:4000/api/course/progress/update', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        credentials: 'include',
+        body: JSON.stringify({ moduleId, lessonId, completed: !!completed, quizScore: typeof quizScore==='number'?quizScore:undefined, timeSpentMs })
+      });
+    } catch (_) {}
   }
 })();
 
