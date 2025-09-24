@@ -243,7 +243,7 @@
     });
   }
 
-  function finish() {
+  async function finish() {
     clearInterval(timerId);
     try { window.speechSynthesis?.cancel?.(); } catch (_) {}
     const totals = { grammar: sectionAttempts.grammar, reading: sectionAttempts.reading, listening: sectionAttempts.listening };

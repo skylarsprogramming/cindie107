@@ -1,5 +1,7 @@
 import express from 'express';
 import cors from 'cors';
+import helmet from 'helmet';
+import rateLimit from 'express-rate-limit';
 import dotenv from 'dotenv';
 import admin from 'firebase-admin';
 import fs from 'fs';
@@ -28,11 +30,27 @@ if (!admin.apps.length) {
 const app = express();
 const port = process.env.PORT || 4000;
 
+// Security headers
+app.use(helmet({
+  crossOriginResourcePolicy: { policy: 'cross-origin' },
+}));
+
+// CORS allowlist (env CORS_ORIGINS comma-separated). Fallback to localhost.
+const allowOrigins = (process.env.CORS_ORIGINS || 'http://localhost:3000,http://localhost:5173,http://localhost:4000').split(',');
 app.use(cors({
-  origin: true,
+  origin: function(origin, callback) {
+    if (!origin) return callback(null, true);
+    if (allowOrigins.includes(origin)) return callback(null, true);
+    return callback(new Error('Not allowed by CORS'));
+  },
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization'],
+  credentials: true,
 }));
+
+// Rate limit auth-sensitive and API routes
+const limiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 300 });
+app.use('/api/', limiter);
 app.use(express.json());
 
 async function verifyFirebaseToken(req, res, next) {
